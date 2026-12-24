@@ -49,9 +49,9 @@ a natural-language description into a SMILES string.
 
 ## Benchmarks
 
-**神珍1.5** scores **62.67** across 20 biological tasks, up from **60.11** in the
-[original 神珍 report](https://arxiv.org/pdf/2607.20557). Gains include **+12.61**
-on antibody–antigen neutralization and **+9.38** on RNA–protein interaction (MCC × 100).
+**神珍1.5** averages **62.67** across 20 biological tasks. Compared with 神珍,
+it gains **12.61 points** on antibody–antigen neutralization and **9.38 points**
+on RNA–protein interaction (MCC × 100).
 
 ### Biological sequence understanding
 
@@ -98,8 +98,7 @@ because the F1 definition and MCC scale differ, respectively.
 
 ### General language and vision
 
-**神珍1.5** and Qwen3.5 use the same evaluation protocol. The 神珍 scores are
-from Table 11 of the original report and are included for context.
+We evaluate 神珍1.5 and its Qwen3.5 backbone under the same protocol.
 
 | Benchmark | Metric | 神珍1.5 (397B) | 神珍 (~11B) | Qwen3.5-397B-A17B |
 |:----------|:-------|:--------------:|:-----------:|:------------------:|
