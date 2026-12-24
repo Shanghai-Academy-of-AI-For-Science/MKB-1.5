@@ -82,26 +82,9 @@ because the F1 definition and MCC scale differ, respectively.
 | Cross-modal · Antibody–antigen neutralization (AAN) | MCC | **55.57** | 42.96 | 1.06 | <ins>44.76</ins> |
 | Cross-modal · EPI (enhancer–promoter) | MCC | 3.19 | −0.03 | 3.37 | −1.30 |
 
-### Molecule understanding (SMolInstruct)
-
-**神珍1.5** leads on SIDER accuracy (**72.10%**) and lipophilicity prediction
-(**0.6251** RMSE) among the three models below.
-
-| Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | LlaSMol |
-|:-----|:------:|:--------------:|:-----------:|:-------:|
-| BBBP | Acc | <ins>93.91</ins> | **96.95** | 74.60 |
-| HIV | Acc | 95.54 | **97.00** | <ins>96.70</ins> |
-| SIDER | Acc | **72.10** | <ins>71.00</ins> | 70.70 |
-| ClinTox | Acc | 90.97 | <ins>92.36</ins> | **93.10** |
-| ESOL | RMSE ↓ | <ins>0.6532</ins> | **0.550** | 1.150 |
-| Lipophilicity | RMSE ↓ | **0.6251** | <ins>0.628</ins> | 1.010 |
-
 ### Molecular property prediction (ADMET)
 
-**神珍1.5** outperforms 神珍 on **10 of 13** ADMET endpoints, raising the
-mean score from **0.7284** to **0.7495**. Both models are scored on the same
-10,498 test examples. The mean weights all endpoints equally, using AUROC
-for eight endpoints and average precision (AP) for five.
+**神珍1.5** outperforms 神珍 on **10 of 13** ADMET endpoints.
 
 | Endpoint | Metric ↑ | 神珍1.5 (397B) | 神珍 (~11B) |
 |:---------|:--------:|:--------------:|:-----------:|
