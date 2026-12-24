@@ -49,35 +49,64 @@ a natural-language description into a SMILES string.
 
 ## Benchmarks
 
-**神珍1.5** averages **62.67** across 20 biological tasks. Compared with the
-[published 神珍 results](https://arxiv.org/pdf/2607.20557), it gains **12.61 points**
-on antibody–antigen interaction and **9.38 points** on RNA–protein interaction
-(MCC × 100).
-
-Selected results · **Bold** = best · <ins>Underline</ins> = second-best
+**神珍1.5** scores **62.67** across 20 biological tasks, up from **60.11** in the
+[original 神珍 report](https://arxiv.org/pdf/2607.20557). Gains include **+12.61**
+on antibody–antigen neutralization and **+9.38** on RNA–protein interaction (MCC × 100).
 
 ### Biological sequence understanding
+
+**Bold** = best · <ins>Underline</ins> = second-best. We leave EC and EPI unranked
+because the F1 definition and MCC scale differ, respectively.
 
 | Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | Biology-Instructions (8B) | Intern-S1-Pro (~1T) |
 |:-----|:------:|:--------------:|:-----------:|:-------------------------:|:-------------------:|
 | **Overall · All 20 tasks** | Mean | **62.67** | <ins>60.11</ins> | 37.44 | 51.97 |
-| Cross-modal · AAN (antibody–antigen) | MCC | **55.57** | 42.96 | 1.06 | <ins>44.76</ins> |
-| Cross-modal · RPI (RNA–protein) | MCC | **85.87** | <ins>76.49</ins> | 74.26 | 58.51 |
 | DNA · Epigenetic marks (EMP) | MCC | **73.49** | <ins>71.99</ins> | 3.64 | 14.02 |
 | DNA · Promoter det. 300bp (PD300) | MCC | **91.17** | **91.17** | 58.18 | <ins>82.65</ins> |
+| DNA · Core-promoter (CPD) | MCC | **67.14** | <ins>66.35</ins> | 44.54 | 54.60 |
+| DNA · TF binding, human (TB-H) | MCC | 53.43 | <ins>54.01</ins> | 24.45 | **54.11** |
+| DNA · TF binding, mouse (TB-M) | MCC | <ins>65.82</ins> | **65.91** | 39.91 | 60.80 |
 | DNA · Enhancer activity (EA) | PCC | **55.84** | 52.64 | 53.28 | <ins>55.16</ins> |
 | RNA · ncRNA function | Acc | **93.54** | <ins>91.46</ins> | 63.09 | 34.50 |
 | RNA · Modification | AUC | **96.13** | <ins>96.03</ins> | 59.06 | 57.77 |
 | RNA · APA isoform | R² | **84.12** | 79.87 | 59.01 | <ins>82.95</ins> |
+| RNA · Mean ribosome loading (MRL) | R² | 32.91 | 35.54 | <ins>47.64</ins> | **52.41** |
+| RNA · Programmable switches (PRS) | R² | **38.52** | 25.99 | 26.57 | <ins>33.97</ins> |
+| RNA · CRISPR on-target | Spearman ρ | **31.43** | <ins>28.76</ins> | −0.02 | 15.69 |
 | Protein · Stability | Spearman ρ | <ins>68.98</ins> | **70.63** | 60.25 | 60.82 |
+| Protein · Fluorescence | Spearman ρ | 68.36 | <ins>70.12</ins> | 2.57 | **78.14** |
+| Protein · Thermostability | Spearman ρ | <ins>53.42</ins> | 46.37 | 45.07 | **59.56** |
+| Protein · Enzyme Commission (EC) | Set F1 / Fmax | 68.55 | 68.65 | 19.79 | 72.70 |
+| Protein · Solubility | Acc | 66.02 | <ins>67.26</ins> | 63.02 | **67.60** |
+| Cross-modal · RPI (RNA–protein) | MCC | **85.87** | <ins>76.49</ins> | 74.26 | 58.51 |
+| Cross-modal · Antibody–antigen neutralization (AAN) | MCC | **55.57** | 42.96 | 1.06 | <ins>44.76</ins> |
+| Cross-modal · EPI (enhancer–promoter) | MCC | 3.19 | −0.03 | 3.37 | −1.30 |
 
 ### Molecule understanding (SMolInstruct)
 
+**神珍1.5** leads on SIDER accuracy (**72.10%**) and lipophilicity prediction
+(**0.6251** RMSE) among the three models below.
+
 | Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | LlaSMol |
 |:-----|:------:|:--------------:|:-----------:|:-------:|
-| SIDER | Acc | **72.10** | <ins>71.00</ins> | 70.70 |
 | BBBP | Acc | <ins>93.91</ins> | **96.95** | 74.60 |
+| HIV | Acc | 95.54 | **97.00** | <ins>96.70</ins> |
+| SIDER | Acc | **72.10** | <ins>71.00</ins> | 70.70 |
+| ClinTox | Acc | 90.97 | <ins>92.36</ins> | **93.10** |
+| ESOL | RMSE ↓ | <ins>0.6532</ins> | **0.550** | 1.150 |
 | Lipophilicity | RMSE ↓ | **0.6251** | <ins>0.628</ins> | 1.010 |
+
+### General language and vision
+
+**神珍1.5** and Qwen3.5 use the same evaluation protocol. The 神珍 scores are
+from Table 11 of the original report and are included for context.
+
+| Benchmark | Metric | 神珍1.5 (397B) | 神珍 (~11B) | Qwen3.5-397B-A17B |
+|:----------|:-------|:--------------:|:-----------:|:------------------:|
+| MMLU-Pro | 5-shot accuracy | 87.04 | 73.31 | 86.44 |
+| AIME 2025 | Accuracy, 30 problems | 83.33 | 46.67 | 76.67 |
+| IFBench | Strict prompt accuracy | 26.00 | 32.33 | 26.33 |
+| MMMU-Pro | Standard10 and Vision mean | 79.54 | 57.60 | 79.25 |
 
 ## Setup
 
