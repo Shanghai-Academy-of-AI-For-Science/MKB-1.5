@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[🚀 Quick Start](#quick-start) &nbsp;•&nbsp; [📊 Benchmarks](./BENCHMARKS.md) &nbsp;•&nbsp; [💻 Original MKB](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB) &nbsp;•&nbsp; [🤗 MKB (8B)](https://huggingface.co/sais-org/MKB) &nbsp;•&nbsp; [📜 MKB Technical Report](https://arxiv.org/pdf/2607.20557)
+[🚀 Quick Start](#quick-start) &nbsp;•&nbsp; [📊 Benchmarks](#benchmarks) &nbsp;•&nbsp; [💻 Original MKB](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB) &nbsp;•&nbsp; [🤗 MKB (8B)](https://huggingface.co/sais-org/MKB) &nbsp;•&nbsp; [📜 MKB Technical Report](https://arxiv.org/pdf/2607.20557)
 
 </div>
 
@@ -27,69 +27,71 @@ a natural-language description into a SMILES string.
 
 ## Key features
 
-- **Four scientific modalities, one backbone.** Native sequence and graph
-  encoders share the same language and vision model. The backbone activates
-  about 17B parameters per token; the scientific modules run as needed.
-- **Cross-modal understanding.** On RNA–protein interaction prediction,
-  神珍1.5 scores **85.87** MCC (×100), up from **76.39** for the original MKB
-  under the same scoring protocol.
-- **Text-to-molecule generation.** A dedicated molecular decoder generates
-  SMILES directly from a description, reaching **25.51%** exact match on
-  SMolInstruct, compared with **22.82%** for MKB.
-- **General language and vision.** We mixed general text with scientific
-  examples during joint training. 神珍1.5 scores **87.04** on MMLU-Pro and
-  **79.54** on MMMU-Pro, compared with **86.44** and **79.25** for the backbone.
+- **Four scientific modalities, one backbone.** Protein, RNA, DNA, and small
+  molecules share a Qwen3.5 mixture-of-experts model with about 17B active
+  backbone parameters per token.
+- **Native scientific encoders.** Sequence encoders read proteins and nucleic
+  acids, while a graph encoder represents atoms and bonds in small molecules.
+- **Cross-modal understanding.** 神珍1.5 reads paired sequences to predict
+  RNA–protein and antibody–antigen interactions.
+- **Molecule generation.** A dedicated decoder turns a natural-language
+  description into a SMILES string.
 
 ## Capabilities
 
-| Modality | Understanding | Generation | Examples |
-|:---------|:-------------:|:----------:|:---------|
-| Protein | ✅ | — | Stability, fluorescence, solubility |
-| RNA | ✅ | — | ncRNA function, RNA modification |
-| DNA | ✅ | — | Promoter detection, enhancer activity |
-| RNA + protein | ✅ | — | RNA–protein interaction prediction |
-| Small molecule | ✅ | ✅ | Property prediction, text → SMILES |
-| Text | ✅ | ✅ | Question answering, mathematical reasoning |
-| Image | ✅ | — | Visual grounding, OCR, multimodal reasoning |
+| Modality | Understanding | Generation |
+|:---------|:-------------:|:----------:|
+| Protein | ✅ | — |
+| RNA | ✅ | — |
+| DNA | ✅ | — |
+| Molecule | ✅ | ✅ |
+| Text | ✅ | ✅ |
 
-<sub>✅ = evaluated in this release. A dash means no result is reported. The checkpoint includes an RNA decoder, but RNA generation has not been validated for MKB-1.5.</sub>
+<sub>**Understanding**: classification, regression, and scientific QA. **Generation**: text → SMILES and text responses. RNA generation has not been validated for 神珍1.5.</sub>
 
 ## Benchmarks
 
-### Scientific understanding and generation
+**神珍1.5** (397B) vs **[神珍](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB)**
+(8B backbone, ~11B total), **Biology-Instructions** (8B), and **Intern-S1-Pro**
+(~1T). Baselines are from the [original MKB report](https://arxiv.org/pdf/2607.20557).
+**Bold** = best; <ins>underline</ins> = second-best.
 
-We compare **神珍1.5** with **神珍** using the original 8B predictions or
-audited results. The Bio20 mean gives each task equal weight. The 8B score
-is **59.94** when recomputed, versus **60.11** in the original report.
+### Biological sequence understanding
 
-| Task | Metric | MKB (8B backbone) | MKB-1.5 |
-|:-----|:-------|------------------:|--------:|
-| DNA · Enhancer activity | Pearson | 52.47 | **55.84** |
-| RNA · ncRNA function | Accuracy | 91.69 | **93.54** |
-| Protein · Stability | Spearman | **70.58** | 68.98 |
-| Cross-modal · RNA–protein interaction | MCC | 76.39 | **85.87** |
-| **Bio20 · All 20 tasks** | **Task mean** | 59.94 | **62.67** |
-| Molecule · Property classification | Mean accuracy, 4 tasks | **89.28** | 88.13 |
-| Text → molecule | Validity | 88.93 | **89.41** |
-| Text → molecule | Exact match | 22.82 | **25.51** |
-| Text → molecule | Morgan Tanimoto similarity | 61.36 | **64.08** |
+| Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | Biology-Instructions (8B) | Intern-S1-Pro (~1T) |
+|:-----|:------:|:--------------:|:-----------:|:-------------------------:|:-------------------:|
+| DNA · Epigenetic marks (EMP) | MCC | **73.49** | <ins>71.99</ins> | 3.64 | 14.02 |
+| DNA · Promoter det. 300bp (PD300) | MCC | **91.17** | **91.17** | 58.18 | <ins>82.65</ins> |
+| DNA · Core-promoter (CPD) | MCC | **67.14** | <ins>66.35</ins> | 44.54 | 54.60 |
+| DNA · Enhancer activity (EA) | PCC | **55.84** | 52.64 | 53.28 | <ins>55.16</ins> |
+| RNA · ncRNA function | Acc | **93.54** | <ins>91.46</ins> | 63.09 | 34.50 |
+| RNA · Modification | AUC | **96.13** | <ins>96.03</ins> | 59.06 | 57.77 |
+| RNA · APA isoform | R² | **84.12** | 79.87 | 59.01 | <ins>82.95</ins> |
+| RNA · CRISPR on-target | Spearman ρ | **31.43** | <ins>28.76</ins> | −0.02 | 15.69 |
+| Protein · Stability | Spearman ρ | <ins>68.98</ins> | **70.63** | 60.25 | 60.82 |
+| Protein · Fluorescence | Spearman ρ | 68.36 | <ins>70.12</ins> | 2.57 | **78.14** |
+| Protein · Enzyme Commission | F1 / Fmax¹ | 68.55 | 68.65 | 19.79 | 72.70 |
+| Protein · Solubility | Acc | 66.02 | <ins>67.26</ins> | 63.02 | **67.60** |
+| Cross-modal · RPI (RNA–protein) | MCC | **85.87** | <ins>76.49</ins> | 74.26 | 58.51 |
+| Cross-modal · AAN (antibody–antigen) | MCC | **55.57** | 42.96 | 1.06 | <ins>44.76</ins> |
+| Cross-modal · EPI (enhancer–promoter) | MCC¹ | 3.19 | −0.03 | 3.37 | −1.30 |
 
-<sub>Scores ×100. **Bold** = higher score. MKB-1.5 improves on 12 of 20 biological tasks. ClinTox and HIV accuracy falls below the majority-class baseline. We consulted the 2,493-example generation test set during decoder selection, so these are not blind test results.</sub>
+<sub>Across all 20 biological benchmarks (15 shown), the equal-weight mean is **62.67** for 神珍1.5, <ins>60.11</ins> for 神珍, 37.44 for Biology-Instructions, and 51.97 for Intern-S1-Pro.</sub>
 
-### General language and vision
+<sub>¹ EC and EPI are unranked. 神珍1.5 uses mean set F1 for EC; the report labels EC as Fmax. For 神珍, rescoring EPI on the ×100 scale gives −3.06 rather than the published −0.03. The rescored 20-task mean for 神珍 is 59.94.</sub>
 
-We evaluate 神珍1.5 and its unmodified backbone with the same protocol.
+### Molecule understanding (SMolInstruct)
 
-| Benchmark | Qwen3.5-397B-A17B | MKB-1.5 |
-|---|---:|---:|
-| MMLU-Pro, 5-shot | 86.44 | **87.04** |
-| AIME 2025, 30 questions | 76.67 | **83.33** |
-| MMMU-Pro, both splits | 79.25 | **79.54** |
-| IFBench, strict | **26.33** | 26.00 |
+| Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | LlaSMol |
+|:-----|:------:|:--------------:|:-----------:|:-------:|
+| BBBP | Acc | <ins>93.91</ins> | **96.95** | 74.60 |
+| HIV | Acc | 95.54 | **97.00** | <ins>96.70</ins> |
+| SIDER | Acc | **72.10** | <ins>71.00</ins> | 70.70 |
+| ClinTox | Acc | 90.97 | <ins>92.36</ins> | **93.10** |
+| ESOL | RMSE ↓ | <ins>0.6532</ins> | **0.550** | 1.150 |
+| Lipophilicity | RMSE ↓ | **0.6251** | <ins>0.628</ins> | 1.010 |
 
-See the [full benchmark tables](./BENCHMARKS.md) for all tasks, sample counts,
-split overlap, and differences from the original report, or download the
-[machine-readable scores](./metrics.json).
+<sub>Lower RMSE is better. On ClinTox and HIV, accuracy for 神珍1.5 is below the majority-class baseline.</sub>
 
 ## Setup
 
@@ -114,57 +116,41 @@ MODEL=/path/to/local/MKB-1.5
 
 ## Quick start
 
-The [command-line examples](./run_examples.sh) cover two operations: checking
-the scientific modules and generating a molecule. The [modality implementations](./qwenvl/modalities/)
-are included, but the other benchmarks do not have one-command examples.
-
-### Check the scientific modules
-
-From the repository root, run the CPU check:
+From the repository root, check the scientific modules on CPU:
 
 ```bash
 bash run_examples.sh "$MODEL" check
 ```
 
-The check restores the scientific modules and verifies 1,367 tensors, the tokenizer mapping, decoder identity and backbone shard headers. It does not replace the full checksum check above.
-
-### Generate a molecule from text
-
-The reference implementation uses **eight GPUs on one node** (TP8). The
-molecular evaluation peaked at 100.7 GiB of PyTorch allocations per rank.
-Allow additional memory for loading and communication.
+To generate a molecule, use **eight GPUs on one node** (TP8). The reference
+run for ethanol produced `CCO`. Our molecular evaluation peaked at 100.7 GiB
+of PyTorch allocations per GPU; allow headroom for loading and communication.
 
 ```bash
 bash run_examples.sh "$MODEL" molecule
 ```
 
-| Description | Generated SMILES (reference run) |
-|:------------|:---------------------------------|
-| The molecule is ethanol. | `CCO` |
+## Usage
 
-To try another description, pass it directly to the [inference script](./runtime.py):
+Pass a description directly to the [inference script](./runtime.py):
 
 ```bash
 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 torchrun --standalone --nproc-per-node=8 \
   runtime.py "$MODEL" --molecule 'The molecule is acetic acid.'
 ```
 
-The CLI rejects empty or unfinished outputs and disagreements between ranks.
-Check predictions independently: a valid SMILES string does not establish
-chemical correctness, safety, or feasibility.
+The CLI supports the CPU check and text-to-molecule generation. Other tasks
+use the [scientific modules](./qwenvl/modalities/) and do not have standalone
+CLI examples. Verify generated molecules independently.
 
-## Model details
+## License
 
-We first trained the scientific modules, then updated the shared language model
-on scientific examples and general text while keeping the scientific modules
-and vision tower frozen. We selected **Step 600** from 12 joint-training
-checkpoints and trained only the molecular decoder for the final release
-(**A2, epoch 100, EMA**). The understanding and general results come from the
-unchanged Step 600 model, without classification calibration. We evaluated
-text-to-molecule generation with the final decoder.
-
-See [model components and provenance](./PROVENANCE.md) for parameter counts,
-checkpoint layout, and upstream projects.
+The [original MKB license](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB/blob/main/LICENSE)
+refers to the original release. This repository does not yet include a license for MKB-1.5.
+Upstream components include [Qwen3.5-397B-A17B](https://huggingface.co/Qwen/Qwen3.5-397B-A17B),
+[Transformers](https://github.com/huggingface/transformers/tree/378d2f61d3488107a7feff81151d8d50c6cef1dc),
+[ESM-2](https://github.com/facebookresearch/esm), and
+[Suiren](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB/blob/main/THIRD_PARTY_LICENSES.md).
 
 ## Citation
 
