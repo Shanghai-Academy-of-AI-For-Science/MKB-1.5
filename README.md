@@ -187,12 +187,10 @@ CLI examples. Verify generated molecules independently.
 
 ## License
 
-The [original MKB license](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB/blob/main/LICENSE)
-refers to the original release. This repository does not yet include a license for MKB-1.5.
-Upstream components include [Qwen3.5-397B-A17B](https://huggingface.co/Qwen/Qwen3.5-397B-A17B),
-[Transformers](https://github.com/huggingface/transformers/tree/378d2f61d3488107a7feff81151d8d50c6cef1dc),
-[ESM-2](https://github.com/facebookresearch/esm), and
-[Suiren](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB/blob/main/THIRD_PARTY_LICENSES.md).
+The [MKB-1.5 model weights](https://huggingface.co/sais-org/MKB-1.5) and inference code
+are released under the [Apache License 2.0](./LICENSE), which permits research and
+commercial use. Third-party components retain their respective licenses.
+See [NOTICE](./NOTICE) and [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).
 
 ## Citation
 

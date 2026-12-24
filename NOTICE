@@ -1,0 +1,14 @@
+Monkey King Bang (MKB-1.5)
+Copyright 2026 The MKB Authors
+
+This release builds on Monkey King Bang (MKB), Copyright 2026 The MKB Authors.
+It includes a fine-tuned Qwen3.5-397B-A17B backbone, a modified Transformers
+implementation, an ESM-2 protein encoder, and a Suiren-derived molecular
+graph encoder.
+
+Transformers: Copyright 2018- The Hugging Face team. All rights reserved.
+Qwen3.5 MoE implementation: Copyright 2025 The Qwen Team and The HuggingFace
+Inc. team. All rights reserved.
+ESM-2: Copyright (c) Meta Platforms, Inc. and affiliates.
+
+See LICENSE and THIRD_PARTY_LICENSES.md for license terms and attribution.
