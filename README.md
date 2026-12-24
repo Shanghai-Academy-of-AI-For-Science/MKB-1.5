@@ -96,6 +96,30 @@ because the F1 definition and MCC scale differ, respectively.
 | ESOL | RMSE ↓ | <ins>0.6532</ins> | **0.550** | 1.150 |
 | Lipophilicity | RMSE ↓ | **0.6251** | <ins>0.628</ins> | 1.010 |
 
+### Molecular property prediction (ADMET)
+
+**神珍1.5** outperforms 神珍 on **10 of 13** ADMET endpoints, raising the
+mean score from **0.7284** to **0.7495**. Both models are scored on the same
+10,498 test examples. The mean weights all endpoints equally, using AUROC
+for eight endpoints and average precision (AP) for five.
+
+| Endpoint | Metric ↑ | 神珍1.5 (397B) | 神珍 (~11B) |
+|:---------|:--------:|:--------------:|:-----------:|
+| **Overall · 13 endpoints** | Mean | **0.7495** | 0.7284 |
+| Ames | AUROC | **0.8067** | 0.7902 |
+| Blood–brain barrier | AUROC | **0.9610** | 0.9549 |
+| Human intestinal absorption | AUROC | **0.9356** | 0.9045 |
+| Oral bioavailability | AUROC | **0.6786** | 0.5660 |
+| Drug-induced liver injury | AUROC | 0.8237 | **0.8750** |
+| hERG inhibition | AUROC | 0.6378 | **0.6979** |
+| P-gp inhibition | AUROC | **0.9080** | 0.8713 |
+| CYP2C9 substrate | AP | **0.5253** | 0.4449 |
+| CYP2C9 inhibition | AP | **0.7405** | 0.7148 |
+| CYP2D6 substrate | AP | 0.6037 | **0.6230** |
+| CYP2D6 inhibition | AP | **0.6064** | 0.5864 |
+| CYP3A4 substrate | AUROC | **0.7150** | 0.6568 |
+| CYP3A4 inhibition | AP | **0.8012** | 0.7831 |
+
 ### General language and vision
 
 We evaluate 神珍1.5 and its Qwen3.5 backbone under the same protocol.
