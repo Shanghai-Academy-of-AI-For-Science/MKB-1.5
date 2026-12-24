@@ -13,8 +13,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 from torch import Tensor
 
-from qwenvl.registry.base import BaseProcessor
-from qwenvl.registry.registry import ComponentRegistry
+from mkb.registry.base import BaseProcessor
+from mkb.registry.registry import ComponentRegistry
 
 
 _DNA_CHAR_TO_ID = {

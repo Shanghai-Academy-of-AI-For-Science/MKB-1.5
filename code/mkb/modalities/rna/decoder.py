@@ -11,8 +11,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch import Tensor
 
-from qwenvl.registry.base import BaseDecoder
-from qwenvl.registry.registry import ComponentRegistry
+from mkb.registry.base import BaseDecoder
+from mkb.registry.registry import ComponentRegistry
 
 RNA_VOCAB_SIZE = 8
 

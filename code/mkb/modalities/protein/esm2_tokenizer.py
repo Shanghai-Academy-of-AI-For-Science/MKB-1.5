@@ -1,6 +1,6 @@
 """ESM2-compatible protein tokenizer.
 
-Mirrors the structure of :class:`qwenvl.modalities.protein.processor.ProteinTokenizer`
+Mirrors the structure of :class:`mkb.modalities.protein.processor.ProteinTokenizer`
 but uses the **ESM2 vocabulary and id ordering** as defined by fair-esm's
 ``Alphabet.from_architecture("ESM-1b")`` (which ESM2 inherits) and confirmed by
 ``transformers.AutoTokenizer.from_pretrained("facebook/esm2_t33_650M_UR50D")``.

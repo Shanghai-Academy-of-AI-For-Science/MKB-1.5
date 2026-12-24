@@ -1,7 +1,7 @@
 """Mol AR decoder for text → SMILES generation.
 
 Operates on the whole-atom SMILES vocab from
-:mod:`qwenvl.modalities.mol.tokenizer`. The legacy ``MolLMDecoder``
+:mod:`mkb.modalities.mol.tokenizer`. The legacy ``MolLMDecoder``
 (single linear head, 47-char vocab, ambiguous multi-char atoms) has been
 removed — see git history if you need that older path.
 
@@ -30,9 +30,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch import Tensor
 
-from qwenvl.registry.base import BaseDecoder
-from qwenvl.registry.registry import ComponentRegistry
-from qwenvl.registry.decoder_blocks import RotaryEmbedding1D, BioDecoderLayer
+from mkb.registry.base import BaseDecoder
+from mkb.registry.registry import ComponentRegistry
+from mkb.registry.decoder_blocks import RotaryEmbedding1D, BioDecoderLayer
 
 from .tokenizer import (
     MOL_VOCAB_SIZE,

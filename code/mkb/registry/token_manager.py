@@ -113,17 +113,17 @@ CANONICAL_TOKEN_IDS = {
 
 
 def _collect_package_token_defs() -> Dict[str, Dict[str, str]]:
-    """Collect TOKEN_DEFS from all modality packages under qwenvl.modalities.*."""
+    """Collect TOKEN_DEFS from all modality packages under mkb.modalities.*."""
     import importlib
     import pkgutil
     collected: Dict[str, Dict[str, str]] = {}
     try:
-        import qwenvl.modalities as _root
+        import mkb.modalities as _root
         for _imp, pkg_name, is_pkg in pkgutil.iter_modules(_root.__path__):
             if not is_pkg:
                 continue
             try:
-                mod = importlib.import_module(f"qwenvl.modalities.{pkg_name}")
+                mod = importlib.import_module(f"mkb.modalities.{pkg_name}")
             except Exception:
                 continue
             pkg_defs = getattr(mod, "TOKEN_DEFS", None)
@@ -168,7 +168,7 @@ def get_all_known_modality_names() -> List[str]:
     """Return all modality names known to this codebase.
 
     Combines the canonical names in :data:`MODALITY_TOKEN_DEFS` with names
-    declared by per-modality packages under ``qwenvl.modalities.*``.  Used to
+    declared by per-modality packages under ``mkb.modalities.*``.  Used to
     keep the tokenizer / embedding shape *identical* across runs regardless of
     which modalities are actually enabled — so that any bio_qwen3vl checkpoint
     is cross-loadable with any other.

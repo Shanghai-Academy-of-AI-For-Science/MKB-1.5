@@ -10,7 +10,7 @@ resampler code while keeping DNA's state-dict path independent
 (``model.modality_router.encoders.dna.*``).
 """
 
-from qwenvl.modalities.rna.encoder import RNAConvFormer
+from mkb.modalities.rna.encoder import RNAConvFormer
 
 
 class _DNAToRNAConfigAdapter:

@@ -18,7 +18,7 @@ MODALITY_CONFIG_KEY = "dna_config"
 
 # Same token strings as token_manager.MODALITY_TOKEN_DEFS["dna"]; declared
 # here so per-package token discovery still finds them when scanning
-# ``qwenvl.modalities.*``.
+# ``mkb.modalities.*``.
 TOKEN_DEFS = {
     "dna": {
         "start": "<|dna_start|>",

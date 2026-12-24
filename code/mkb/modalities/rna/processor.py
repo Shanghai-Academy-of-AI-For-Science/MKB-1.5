@@ -9,8 +9,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 from torch import Tensor
 
-from qwenvl.registry.base import BaseProcessor
-from qwenvl.registry.registry import ComponentRegistry
+from mkb.registry.base import BaseProcessor
+from mkb.registry.registry import ComponentRegistry
 
 _RNA_CHAR_TO_ID = {
     "<pad>": 0, "<cls>": 1, "A": 2, "U": 3, "G": 4, "C": 5, "N": 6, "<sep>": 7,

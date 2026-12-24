@@ -6,8 +6,8 @@ import torch
 import torch.distributed as dist
 from torch import nn
 
-from qwenvl.models.configuration_bio_qwen35 import BioQwen35Config
-from qwenvl.registry.modality_router import ModalityRouter
+from mkb.models.configuration_bio_qwen35 import BioQwen35Config
+from mkb.registry.modality_router import ModalityRouter
 
 
 class BioQwen35ForConditionalGeneration(nn.Module):

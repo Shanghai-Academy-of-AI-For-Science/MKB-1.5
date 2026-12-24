@@ -109,10 +109,28 @@ We evaluate 神珍1.5 and its Qwen3.5 backbone under the same protocol.
 
 ## Setup
 
-Use Linux and Python 3.10. Install PyTorch 2.9.1 and torchvision 0.24.1 first (CUDA 13.0 in the reference environment). The pinned Transformers source and compiled kernels require Git and a compatible CUDA build toolchain.
+Use Linux (x86-64) and Python 3.10. The reference environment uses PyTorch
+2.9.1 with CUDA 13.0. For GPU inference, install a matching CUDA toolkit
+(`nvcc` and `ptxas`) and compatible C/C++ compilers. Run these commands from the repository
+root, or from `inference/` if you downloaded the full model snapshot.
 
 ```bash
+python3.10 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip setuptools wheel packaging ninja
+python -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu130
 python -m pip install -r requirements.txt
+```
+
+For the reference GPU path, install the CUDA extension **after** PyTorch.
+If `nvcc` is not on `PATH`, set `CUDA_HOME` to the toolkit directory and
+add `$CUDA_HOME/bin` to `PATH` first. Keep the compilers available at runtime
+for Triton. On SM 10.3 GPUs, the launcher uses the toolkit's `ptxas` unless
+`TRITON_PTXAS_PATH` is set. The CPU check skips this extension.
+
+```bash
+MAX_JOBS=4 python -m pip install --no-build-isolation causal-conv1d==1.6.2.post1
+python -m pip check
 ```
 
 ## Model weights
@@ -121,7 +139,8 @@ Set `MODEL` to the complete **MKB-1.5** snapshot (about **808 GB**), distributed
 separately from this repository. It contains 62 backbone shards, configuration
 and tokenizer files, `science/`, and `SHA256SUMS`. Loading the backbone alone
 skips the scientific modules. The original MKB weights are not interchangeable
-with MKB-1.5.
+with MKB-1.5. If running from the bundled `inference/` directory, use
+`MODEL=..` instead of the example path.
 
 ```bash
 MODEL=/path/to/local/MKB-1.5
@@ -130,14 +149,22 @@ MODEL=/path/to/local/MKB-1.5
 
 ## Quick start
 
-From the repository root, check the scientific modules on CPU:
+Run the CPU check first. It verifies the scientific modules, tokenizer and
+backbone shard headers. It does not replace the full checksum check above.
 
 ```bash
 bash run_examples.sh "$MODEL" check
 ```
 
-To generate a molecule, use **eight GPUs on one node** (TP8). The reference
-run for ethanol produced `CCO`. Our molecular evaluation peaked at 100.7 GiB
+Use **eight visible GPUs on one node** (TP8). Check the Triton backend,
+CUDA convolution and NCCL communication without loading the backbone:
+
+```bash
+bash run_examples.sh "$MODEL" check-gpu
+```
+
+Generate a molecule from the description “The molecule is ethanol.” The
+reference run produced `CCO`. Our molecular evaluation peaked at 100.7 GiB
 of PyTorch allocations per GPU; allow headroom for loading and communication.
 
 ```bash
@@ -146,15 +173,16 @@ bash run_examples.sh "$MODEL" molecule
 
 ## Usage
 
-Pass a description directly to the [inference script](./runtime.py):
+The [launcher](./run_examples.sh) runs [code/inference.py](./code/inference.py).
+To try a different molecule, pass the description directly:
 
 ```bash
 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 torchrun --standalone --nproc-per-node=8 \
-  runtime.py "$MODEL" --molecule 'The molecule is acetic acid.'
+  code/inference.py "$MODEL" --molecule 'The molecule is acetic acid.'
 ```
 
-The CLI supports the CPU check and text-to-molecule generation. Other tasks
-use the [scientific modules](./qwenvl/modalities/) and do not have standalone
+The CLI supports CPU and GPU checks and text-to-molecule generation. Other tasks
+use the [scientific modules](./code/mkb/modalities/) and do not have standalone
 CLI examples. Verify generated molecules independently.
 
 ## License

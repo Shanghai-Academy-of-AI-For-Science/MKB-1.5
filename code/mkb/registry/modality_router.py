@@ -232,8 +232,7 @@ class ModalityRouter(nn.Module):
             image_like_grids: ``{modality_name -> grid_thw}`` for RoPE.
                 Returned as a dict (rather than a list) so callers can
                 reorder grids in text-appearance order before feeding
-                ``get_rope_index_3`` — see
-                :func:`qwenvl.data.rope2d._reorder_image_like_grids_by_text_pos`.
+                ``get_rope_index_3``.
         """
         # First-step diagnostic: log this rank's modality_names.  All ranks
         # must share the same registration order for the dummy-forward

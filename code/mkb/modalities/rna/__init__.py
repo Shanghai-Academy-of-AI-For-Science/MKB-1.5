@@ -7,7 +7,7 @@ via the ``register_modality()`` function below.
 
 DNA was historically aliased onto this package via
 ``router.register_modality("rna", aliases=["dna"])``; that alias has been
-removed.  DNA is now an independent modality at ``qwenvl.modalities.dna``.
+removed.  DNA is now an independent modality at ``mkb.modalities.dna``.
 
 Adding a new modality? Copy this package and implement register_modality().
 """
@@ -47,7 +47,7 @@ __all__ = [
 def register_modality(router, config, llm_hidden_size: int):
     """Register RNA with the ModalityRouter.
 
-    DNA has its own independent registration in ``qwenvl.modalities.dna``;
+    DNA has its own independent registration in ``mkb.modalities.dna``;
     the previous ``aliases=["dna"]`` mechanism has been removed.
 
     Args:
@@ -61,14 +61,6 @@ def register_modality(router, config, llm_hidden_size: int):
         llm_hidden_size=llm_hidden_size,
         rna_vocab_size=config.rna_vocab_size,
     )
-
-    # NOTE: Pretrained encoder .pt loading is performed by the training
-    # script *only when* this modality is newly registered (i.e., not
-    # already in the bio_qwen3vl checkpoint being resumed).  Loading here
-    # would either be wasted work (state_dict load overwrites it) or worse,
-    # silently overwrite a previously-trained checkpoint when the user
-    # accidentally points the path at an old base .pt.  See
-    # ``_load_model_and_processor`` in qwenvl/train/train_qwen.py.
 
     router.register_modality(
         "rna",

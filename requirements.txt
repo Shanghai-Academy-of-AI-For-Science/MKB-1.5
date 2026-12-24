@@ -1,4 +1,4 @@
-transformers @ git+https://github.com/huggingface/transformers.git@378d2f61d3488107a7feff81151d8d50c6cef1dc
+transformers @ https://github.com/huggingface/transformers/archive/378d2f61d3488107a7feff81151d8d50c6cef1dc.zip
 accelerate==1.14.0
 torch-geometric==2.7.0
 rdkit==2026.3.2
@@ -7,7 +7,6 @@ numpy==2.2.6
 safetensors==0.8.0
 flash-linear-attention==0.5.2
 fla-core==0.5.2
-causal-conv1d==1.6.2.post1
 einops==0.8.2
 pillow==12.2.0
 tqdm==4.69.1
