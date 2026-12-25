@@ -11,6 +11,7 @@ from torch import Tensor
 
 from mkb.registry.base import BaseProcessor
 from mkb.registry.registry import ComponentRegistry
+from mkb.registry.token_manager import BIO_SEQ_OUTPUT_PAD, science_placeholder
 
 _RNA_CHAR_TO_ID = {
     "<pad>": 0, "<cls>": 1, "A": 2, "U": 3, "G": 4, "C": 5, "N": 6, "<sep>": 7,
@@ -81,7 +82,7 @@ class RNACharTokenizer:
 class RNACharProcessor(BaseProcessor):
     """BaseProcessor adapter for RNA/DNA char-level tokenization."""
 
-    def __init__(self, max_length: int = 2048, num_latent_tokens: int = 16, **kwargs):
+    def __init__(self, max_length: int = 4096, num_latent_tokens: int = 64, **kwargs):
         self._tokenizer = RNACharTokenizer()
         self._max_length = max_length
         self._num_latent_tokens = num_latent_tokens
@@ -109,7 +110,7 @@ class RNACharProcessor(BaseProcessor):
     ) -> Tuple[str, Optional[Any]]:
         if is_output:
             seq = raw_input if isinstance(raw_input, str) else raw_input[0]
-            valid_chars = set("AUCGT")
+            valid_chars = set("AUCGTN")
             real_token_ids = []
             for ch in seq.upper():
                 if ch not in valid_chars:
@@ -117,12 +118,9 @@ class RNACharProcessor(BaseProcessor):
                 if ch == "T":
                     ch = "U"
                 real_token_ids.append(RNA_TOKEN_DICT[ch])
-            placeholder = "<|image_pad|>" * len(seq)
+            placeholder = BIO_SEQ_OUTPUT_PAD * len(seq)
             return placeholder, real_token_ids
-        else:
-            K = self._num_latent_tokens
-            placeholder = "<|vision_start|>" + "<|image_pad|>" * K + "<|vision_end|>"
-            return placeholder, None
+        return science_placeholder(self.modality_name, self._num_latent_tokens), None
 
     @property
     def modality_name(self) -> str:

@@ -176,7 +176,7 @@ class MolARDecoder(BaseDecoder):
         device = hidden_states.device
 
         # 1. Project LLM hidden → cross-attn KV space.
-        llm_kv = self.kv_proj(hidden_states)
+        llm_kv = self.kv_proj(hidden_states.to(self.kv_proj[0].weight.dtype))
 
         # 2. Build compact teacher-forcing input ids that match inference:
         #    input  [<cls>, y0, y1, ...]
@@ -270,6 +270,7 @@ class MolARDecoder(BaseDecoder):
 
         # Cache the cross-attn KV once for the whole AR loop.
         if self._cached_llm_kv is None:
+            hidden_states_full = hidden_states_full.to(self.kv_proj[0].weight.dtype)
             self._cached_llm_kv = self.kv_proj(hidden_states_full).detach()
         llm_kv = self._cached_llm_kv
 

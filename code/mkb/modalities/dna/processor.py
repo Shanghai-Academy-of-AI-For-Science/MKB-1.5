@@ -15,6 +15,7 @@ from torch import Tensor
 
 from mkb.registry.base import BaseProcessor
 from mkb.registry.registry import ComponentRegistry
+from mkb.registry.token_manager import science_placeholder
 
 
 _DNA_CHAR_TO_ID = {
@@ -79,7 +80,7 @@ class DNACharTokenizer:
 class DNACharProcessor(BaseProcessor):
     """BaseProcessor adapter for DNA char-level tokenization."""
 
-    def __init__(self, max_length: int = 2048, num_latent_tokens: int = 16, **kwargs):
+    def __init__(self, max_length: int = 2048, num_latent_tokens: int = 64, **kwargs):
         self._tokenizer = DNACharTokenizer()
         self._max_length = max_length
         self._num_latent_tokens = num_latent_tokens
@@ -107,9 +108,7 @@ class DNACharProcessor(BaseProcessor):
     ) -> Tuple[str, Optional[Any]]:
         if is_output:
             raise ValueError("DNA generation is disabled")
-        K = self._num_latent_tokens
-        placeholder = "<|vision_start|>" + "<|image_pad|>" * K + "<|vision_end|>"
-        return placeholder, None
+        return science_placeholder(self.modality_name, self._num_latent_tokens), None
 
     @property
     def modality_name(self) -> str:

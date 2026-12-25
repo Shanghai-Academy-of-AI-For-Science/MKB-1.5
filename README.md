@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[🚀 Quick Start](#quick-start) &nbsp;•&nbsp; [📊 Benchmarks](#benchmarks) &nbsp;•&nbsp; [💻 Original MKB](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB) &nbsp;•&nbsp; [🤗 MKB (8B)](https://huggingface.co/sais-org/MKB) &nbsp;•&nbsp; [📜 MKB Technical Report](https://arxiv.org/pdf/2607.20557)
+[🚀 Quick Start](#quick-start) &nbsp;•&nbsp; [📊 Benchmarks](#benchmarks) &nbsp;•&nbsp; [💻 Original MKB](https://github.com/Shanghai-Academy-of-AI-For-Science/MKB) &nbsp;•&nbsp; [🤗 Original MKB](https://huggingface.co/sais-org/MKB) &nbsp;•&nbsp; [📜 MKB Technical Report](https://arxiv.org/pdf/2607.20557)
 
 </div>
 
@@ -46,6 +46,10 @@ a natural-language description into a SMILES string.
 | DNA | ✅ | — |
 | Molecule | ✅ | ✅ |
 | Text | ✅ | ✅ |
+| Image | ✅ | — |
+
+Use separate requests for native visual inputs and scientific inputs. The
+scientific CLI accepts one sequence or molecular graph per question.
 
 ## Benchmarks
 
@@ -55,8 +59,10 @@ on RNA–protein interaction (MCC × 100).
 
 ### Biological sequence understanding
 
-**Bold** = best · <ins>Underline</ins> = second-best. We leave EC and EPI unranked
-because the F1 definition and MCC scale differ, respectively.
+**Bold** = best · <ins>Underline</ins> = second-best. EC uses different F1
+definitions. For 神珍 we retain the published EPI (−0.03, raw MCC) and mean
+(60.11). Our full rerun scored −3.06 on EPI (MCC × 100) and 59.94 overall.
+EC and EPI are unranked.
 
 | Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | Biology-Instructions (8B) | Intern-S1-Pro (~1T) |
 |:-----|:------:|:--------------:|:-----------:|:-------------------------:|:-------------------:|
@@ -103,6 +109,11 @@ because the F1 definition and MCC scale differ, respectively.
 | CYP3A4 substrate | AUROC | **0.7150** | 0.6568 |
 | CYP3A4 inhibition | AP | **0.8012** | 0.7831 |
 
+### Text-to-molecule generation
+
+On 2,493 descriptions, 神珍1.5 achieved **25.51%** exact match and **89.41%**
+validity, compared with 22.22% and 89.09% for 神珍.
+
 ### General language and vision
 
 We evaluate 神珍1.5 and its Qwen3.5 backbone under the same protocol.
@@ -129,6 +140,10 @@ python -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://downl
 python -m pip install -r requirements.txt
 ```
 
+Use the Transformers revision pinned in `requirements.txt`. The version in
+the backbone config records the original export, not the runtime requirement.
+FLA may recommend Python 3.11; the reference setup uses 3.10.
+
 For the reference GPU path, install the CUDA extension **after** PyTorch.
 If `nvcc` is not on `PATH`, set `CUDA_HOME` to the toolkit directory and
 add `$CUDA_HOME/bin` to `PATH` first. Keep the compilers available at runtime
@@ -147,32 +162,38 @@ separately from this repository. It contains 62 backbone shards, configuration
 and tokenizer files, `science/`, and `SHA256SUMS`. Loading the backbone alone
 skips the scientific modules. The original MKB weights are not interchangeable
 with MKB-1.5. If running from the bundled `inference/` directory, use
-`MODEL=..` instead of the example path.
+`MODEL=..` and skip the download. Check that all 62 shards are listed on
+[Hugging Face](https://huggingface.co/sais-org/MKB-1.5/tree/main) before downloading.
 
 ```bash
 MODEL=/path/to/local/MKB-1.5
+hf download sais-org/MKB-1.5 --local-dir "$MODEL"
 (cd "$MODEL" && sha256sum -c SHA256SUMS)
 ```
 
 ## Quick start
 
 Run the CPU check first. It verifies the scientific modules, tokenizer and
-backbone shard headers. It does not replace the full checksum check above.
+backbone shard headers. It also runs all four encoders and a short decoder
+probe. It does not replace the full checksum check above.
 
 ```bash
 bash run_examples.sh "$MODEL" check
 ```
 
-Use **eight visible GPUs on one node** (TP8). Check the Triton backend,
-CUDA convolution and NCCL communication without loading the backbone:
+Use **eight GPUs** (default) or **four high-memory GPUs** on one node.
+Check Triton, CUDA convolution and NCCL before loading the backbone:
 
 ```bash
+export TP_SIZE=8  # use 4 for TP4
 bash run_examples.sh "$MODEL" check-gpu
 ```
 
 Generate a molecule from the description “The molecule is ethanol.” The
-reference run produced `CCO`. Our molecular evaluation peaked at 100.7 GiB
-of PyTorch allocations per GPU; allow headroom for loading and communication.
+reference run produced `CCO`. The TP8 molecular evaluation peaked at 100.7 GiB
+of PyTorch allocations per GPU. A short TP4 run peaked at 189.8 GiB per GPU.
+Allow additional memory for loading, longer inputs and communication.
+Use TP8 for benchmark comparisons; numerical answers can vary with TP size.
 
 ```bash
 bash run_examples.sh "$MODEL" molecule
@@ -180,17 +201,33 @@ bash run_examples.sh "$MODEL" molecule
 
 ## Usage
 
-The [launcher](./run_examples.sh) runs [code/inference.py](./code/inference.py).
-To try a different molecule, pass the description directly:
+For a custom description or a scientific question, run [code/inference.py](./code/inference.py)
+from the same directory. `--tp-size` must match the local process count.
 
 ```bash
-HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 torchrun --standalone --nproc-per-node=8 \
-  code/inference.py "$MODEL" --molecule 'The molecule is acetic acid.'
+export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2
+torchrun --standalone --nproc-per-node="$TP_SIZE" code/inference.py "$MODEL" \
+  --tp-size "$TP_SIZE" --molecule 'The molecule is acetic acid.'
+torchrun --standalone --nproc-per-node="$TP_SIZE" code/inference.py "$MODEL" \
+  --smiles 'CCO' --question 'Predict aqueous solubility (ESOL) as a number.'
 ```
 
-The CLI supports CPU and GPU checks and text-to-molecule generation. Other tasks
-use the [scientific modules](./code/mkb/modalities/) and do not have standalone
-CLI examples. Verify generated molecules independently.
+Pair `--question` with one of `--dna`, `--rna`, `--protein` or `--smiles`.
+Pass the raw sequence or SMILES, without placeholders. `--system` sets the
+task instructions. The CLI disables thinking and uses greedy decoding
+(32 answer tokens by default; override with `--max-new-tokens`).
+Use `--molecule` instead to generate SMILES from text.
+
+For single-process CPU inference, use a large-memory host with BF16 support
+and room for the full model. This is not the lightweight `check` command.
+
+```bash
+python code/inference.py "$MODEL" --device cpu --molecule 'The molecule is ethanol.'
+```
+
+For Python imports, set `export PYTHONPATH="$PWD/code${PYTHONPATH:+:$PYTHONPATH}"`.
+The wrapper's `generate` returns the prompt followed by generated text token IDs.
+Verify generated molecules independently.
 
 ## License
 

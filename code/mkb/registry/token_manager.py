@@ -134,6 +134,13 @@ def _collect_package_token_defs() -> Dict[str, Dict[str, str]]:
     return collected
 
 
+def science_placeholder(name: str, count: int = 64) -> str:
+    if count < 1:
+        raise ValueError("Expected at least one latent token")
+    tokens = get_modality_tokens(name)
+    return tokens["start"] + tokens["pad"] * count + tokens["end"]
+
+
 def get_modality_tokens(name: str) -> Dict[str, str]:
     """Return the canonical token strings for a modality name.
 

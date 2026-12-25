@@ -286,6 +286,47 @@ class BioQwen35ForConditionalGeneration(nn.Module):
         )
         return tuple(sorted(names))
 
+    @torch.no_grad()
+    def generate(self, input_ids, attention_mask=None, *, max_new_tokens=32, **science):
+        """Greedy text completion for one scientific prompt. Return prompt and answer IDs."""
+        if input_ids.ndim != 2 or input_ids.shape[0] != 1 or not input_ids.shape[1]:
+            raise ValueError("generate expects a single non-empty prompt")
+        if max_new_tokens < 1:
+            raise ValueError("max_new_tokens must be positive")
+        if attention_mask is None:
+            attention_mask = torch.ones_like(input_ids)
+        if attention_mask.shape != input_ids.shape or not attention_mask[0, -1]:
+            raise ValueError("expected the prompt mask to end on a valid token")
+        if any(not key.startswith(('dna_', 'rna_', 'protein_', 'mol_')) for key in science):
+            raise ValueError("generate accepts only scientific inputs and max_new_tokens")
+        eos = self.qwen.generation_config.eos_token_id
+        stop_ids = {eos} if isinstance(eos, int) else set(eos)
+        output = self(input_ids=input_ids, attention_mask=attention_mask, use_cache=True,
+                      logits_to_keep=1, **science)
+        tokens = [input_ids]
+        for step in range(max_new_tokens):
+            logits, _ = self._local_replicated(output.logits, name="text logits")
+            scores = logits[:, -1, :]
+            next_token = scores.argmax(dim=-1, keepdim=True)
+            next_token.masked_fill_(~torch.isfinite(scores).all(), -1)
+            if self.tp_size > 1:
+                peers = [torch.empty_like(next_token) for _ in range(self.tp_size)]
+                dist.all_gather(peers, next_token, group=self.qwen._device_mesh.get_group('tp'))
+                if not torch.cat(peers).eq(next_token).all():
+                    raise RuntimeError("TP ranks disagree on the next text token")
+            if next_token.item() < 0:
+                raise FloatingPointError("non-finite text generation logits")
+            tokens.append(next_token)
+            if next_token.item() in stop_ids or step + 1 == max_new_tokens:
+                break
+            if output.past_key_values is None:
+                raise RuntimeError("missing generation cache")
+            attention_mask = torch.cat([attention_mask, attention_mask.new_ones((1, 1))], dim=1)
+            output = self(input_ids=next_token, attention_mask=attention_mask,
+                          position_ids=attention_mask.long().sum(dim=-1, keepdim=True) - 1,
+                          past_key_values=output.past_key_values, use_cache=True, logits_to_keep=1)
+        return torch.cat(tokens, dim=1)
+
     def forward(
         self,
         input_ids=None,

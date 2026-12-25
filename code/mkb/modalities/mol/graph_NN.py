@@ -191,7 +191,7 @@ class GATConv(nn.Module):
         # Aggregate messages to target nodes
         new_x = torch.zeros_like(x)
         with _deterministic_graph_reductions():
-            new_x = new_x.index_add_(0, edge_index[1], message_combined)
+            new_x.index_add_(0, edge_index[1], message_combined.to(new_x.dtype))
 
         # ========================================================================
         # Stage 2: Full-Connect Graph Processing with Attention
@@ -228,7 +228,7 @@ class GATConv(nn.Module):
         # Aggregate attention-weighted messages to target nodes
         new_x_fc = torch.zeros(num_node, self.emb_dim, dtype=x.dtype, device=x.device)
         with _deterministic_graph_reductions():
-            new_x_fc = new_x_fc.index_add_(0, edge_index_all[1], fc_message_final)
+            new_x_fc.index_add_(0, edge_index_all[1], fc_message_final.to(new_x_fc.dtype))
 
         # ========================================================================
         # Stage 4: Residual Connection and Feed-Forward Network
