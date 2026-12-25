@@ -4,15 +4,11 @@ Molecular processor: SMILES string -> PyG Data object for GNN encoding.
 Wraps mol/graph_NN.build_graph() and mol/org_mol2d.from_smiles().
 """
 
-import logging
 from typing import Optional
 
-import torch
 from torch_geometric.data import Data
 
-from .graph_NN import build_graph, ALLOWED_ELEMENTS
-
-logger = logging.getLogger(__name__)
+from .graph_NN import build_graph
 
 
 def smiles_to_graph(smiles: str, max_atoms: int = 500) -> Optional[Data]:
@@ -28,13 +24,5 @@ def smiles_to_graph(smiles: str, max_atoms: int = 500) -> Optional[Data]:
         edge_index_all: [2, num_fc_edges] (long) — full-connect graph
         smiles:         str — original SMILES string
     """
-    data, err = build_graph(smiles)
-    if err is not None:
-        logger.warning(f"Invalid SMILES '{smiles[:80]}': {err}")
-        return None
-    if data.x.shape[0] > max_atoms:
-        logger.warning(
-            f"Molecule too large ({data.x.shape[0]} atoms > {max_atoms}): '{smiles[:40]}'"
-        )
-        return None
+    data, _ = build_graph(smiles, max_atoms=max_atoms)
     return data

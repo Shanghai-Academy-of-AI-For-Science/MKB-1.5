@@ -10,7 +10,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 runtime="$root/code/inference.py"
 python_bin="${PY:-python}"
 size="${TP_SIZE:-8}"
-if [[ $size != 4 && $size != 8 ]]; then
+if [[ ${2:-check} != check && $size != 4 && $size != 8 ]]; then
     echo 'TP_SIZE must be 4 or 8.' >&2
     exit 2
 fi

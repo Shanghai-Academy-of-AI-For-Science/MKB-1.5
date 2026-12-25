@@ -19,6 +19,34 @@ from torch import Tensor
 from .graph_NN import GNN
 
 
+def _validate_graph(nodes, bonds, attributes, complete, batch):
+    if any(tensor.dtype != torch.long for tensor in (nodes, bonds, attributes, complete, batch)):
+        raise ValueError("molecular graph tensors must use torch.long")
+    if nodes.ndim != 2 or nodes.shape[1] != 5 or not len(nodes) or batch.shape != (len(nodes),):
+        raise ValueError("expected node features [N, 5] and batch indices [N]")
+    if batch[0] != 0 or not ((batch.diff() == 0) | (batch.diff() == 1)).all():
+        raise ValueError("molecule indices must be sorted and contiguous from zero")
+    sizes = torch.bincount(batch)
+    if sizes.max() > 500:
+        raise ValueError("each molecule must have at most 500 atoms")
+    for edges in (bonds, complete):
+        if edges.ndim != 2 or edges.shape[0] != 2 or (edges < 0).any() or (edges >= len(nodes)).any():
+            raise ValueError("expected edge indices [2, E] in the node range")
+        source, target = edges
+        if (source == target).any() or (batch[source] != batch[target]).any():
+            raise ValueError("unexpected self-loop or edge between molecules")
+        if torch.unique(source * len(nodes) + target).numel() != edges.shape[1]:
+            raise ValueError("duplicate directed edge")
+    if attributes.shape != (bonds.shape[1], 3):
+        raise ValueError("expected three features per bond edge")
+    if complete.shape[1] != (sizes * (sizes - 1)).sum():
+        raise ValueError("incomplete fully connected graph")
+    if (nodes < 0).any() or (nodes[:, 0] == 0).any() or (nodes >= nodes.new_tensor([100, 12, 20, 10, 10])).any():
+        raise ValueError("out-of-range atom feature")
+    if (attributes < 0).any() or (attributes >= attributes.new_tensor([28, 5, 10])).any():
+        raise ValueError("out-of-range bond feature")
+
+
 class _LatentResampler(nn.Module):
     """Perceiver-style cross-attention: variable-length nodes -> K latent tokens."""
 
@@ -128,6 +156,8 @@ class MolEncoder(nn.Module):
         edge_index = kwargs.get("edge_index")
 
         if edge_index is None:
+            if not self.training:
+                raise ValueError("edge_index is required for molecular inference")
             # Dummy forward: called by ModalityRouter._dummy_for_modality()
             # Must produce a tensor connected to ALL trainable params.
             B = input_ids.shape[0]
@@ -152,6 +182,8 @@ class MolEncoder(nn.Module):
         edge_attr = kwargs["edge_attr"]
         edge_index_all = kwargs["edge_index_all"]
         batch_idx = kwargs["batch_idx"]
+        if not self.training:
+            _validate_graph(input_ids, edge_index, edge_attr, edge_index_all, batch_idx)
 
         # GNN forward: [total_nodes, 5] -> [total_nodes, D]
         # Memory optimization: skip autograd graph for frozen GNN

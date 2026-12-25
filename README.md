@@ -48,18 +48,19 @@ a natural-language description into a SMILES string.
 | Text | ✅ | ✅ |
 | Image | ✅ | — |
 
-Use separate requests for native visual inputs and scientific inputs. The
-scientific CLI accepts one sequence or molecular graph per question.
+The CLI accepts one sequence or molecular graph per question, or a text
+prompt for molecule generation. For paired scientific inputs, plain text or
+images, use the Python interface. Keep images and scientific inputs in separate requests.
 
 ## Benchmarks
 
 ### Biological sequence understanding
 
-**神珍1.5** averages **62.67** across 20 tasks, compared with **60.11** for 神珍.
+**神珍1.5** leads the 20-task average with **62.67**.
 
 | Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | Biology-Instructions (8B) | Intern-S1-Pro (~1T) |
 |:-----|:------:|:--------------:|:-----------:|:-------------------------:|:-------------------:|
-| **Overall · All 20 tasks** | Mean | **62.67** | <ins>60.11</ins> | 37.44 | 51.97 |
+| **Overall · All 20 tasks** | Mean | **62.67** | <ins>59.96</ins> | 37.44 | 51.97 |
 | DNA · Epigenetic marks (EMP) | MCC | **73.49** | <ins>71.99</ins> | 3.64 | 14.02 |
 | DNA · Promoter det. 300bp (PD300) | MCC | **91.17** | **91.17** | 58.18 | <ins>82.65</ins> |
 | DNA · Core-promoter (CPD) | MCC | **67.14** | <ins>66.35</ins> | 44.54 | 54.60 |
@@ -75,11 +76,11 @@ scientific CLI accepts one sequence or molecular graph per question.
 | Protein · Stability | Spearman ρ | <ins>68.98</ins> | **70.63** | 60.25 | 60.82 |
 | Protein · Fluorescence | Spearman ρ | 68.36 | <ins>70.12</ins> | 2.57 | **78.14** |
 | Protein · Thermostability | Spearman ρ | <ins>53.42</ins> | 46.37 | 45.07 | **59.56** |
-| Protein · Enzyme Commission (EC) | Set F1 / Fmax | 68.55 | 68.65 | 19.79 | 72.70 |
+| Protein · Enzyme Commission (EC) | Set F1 (1.5) / Fmax (others) | 68.55 | 68.65 | 19.79 | 72.70 |
 | Protein · Solubility | Acc | 66.02 | <ins>67.26</ins> | 63.02 | **67.60** |
 | Cross-modal · RPI (RNA–protein) | MCC | **85.87** | <ins>76.49</ins> | 74.26 | 58.51 |
 | Cross-modal · Antibody–antigen neutralization (AAN) | MCC | **55.57** | 42.96 | 1.06 | <ins>44.76</ins> |
-| Cross-modal · EPI (enhancer–promoter) | MCC × 100 (神珍: raw MCC) | 3.19 | −0.03 | 3.37 | −1.30 |
+| Cross-modal · EPI (enhancer–promoter) | MCC × 100 | 3.19 | −3.00 (rescaled) | 3.37 | −1.30 |
 
 ### Molecular property prediction (ADMET)
 
@@ -175,7 +176,8 @@ bash run_examples.sh "$MODEL" check
 ```
 
 Use **eight GPUs** (default) or **four high-memory GPUs** on one node.
-Check Triton, CUDA convolution and NCCL before loading the backbone:
+The GPU check tests the Triton backend, CUDA convolution and NCCL. The
+first model run also compiles and exercises the linear attention kernels:
 
 ```bash
 export TP_SIZE=8  # use 4 for TP4
@@ -206,9 +208,11 @@ torchrun --standalone --nproc-per-node="$TP_SIZE" code/inference.py "$MODEL" \
 ```
 
 Pair `--question` with one of `--dna`, `--rna`, `--protein` or `--smiles`.
-Pass the raw sequence or SMILES, without placeholders. `--system` sets the
-task instructions. The CLI disables thinking and uses greedy decoding
-(32 answer tokens by default; override with `--max-new-tokens`).
+Pass a single raw sequence without placeholders (DNA: up to 2,046 characters;
+RNA and protein: up to 4,094). Sequence whitespace is removed. Use plain
+SMILES with no embedded whitespace or trailing names (up to 500 atoms).
+`--system` sets the task instructions. The CLI disables thinking and uses greedy decoding
+(32 answer tokens by default; set `--max-new-tokens` to 1–512).
 Use `--molecule` instead to generate SMILES from text.
 
 For single-process CPU inference, use a large-memory host with BF16 support
@@ -219,7 +223,10 @@ python code/inference.py "$MODEL" --device cpu --molecule 'The molecule is ethan
 ```
 
 For Python imports, set `export PYTHONPATH="$PWD/code${PYTHONPATH:+:$PYTHONPATH}"`.
-The wrapper's `generate` returns the prompt followed by generated text token IDs.
+For text and scientific questions, `generate` returns the prompt followed by
+answer IDs. For paired modalities, use `science_input` for each modality,
+include both placeholders in the question and pass both sets of tensors to
+`generate`. For images, pass the processor outputs to `forward` instead.
 Verify generated molecules independently.
 
 ## License

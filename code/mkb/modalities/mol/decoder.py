@@ -94,10 +94,6 @@ class MolARDecoder(BaseDecoder):
         self.final_norm = nn.LayerNorm(decoder_hidden_size)
         self.head = nn.Linear(decoder_hidden_size, mol_vocab_size, bias=False)
 
-        # Cross-attn KV cache for inference — populated by the model
-        # wrapper at the prefill step, cleared between ``generate()`` calls.
-        self._cached_llm_kv: Optional[Tensor] = None
-
         self.apply(self._init_weights)
 
     @staticmethod
@@ -228,9 +224,7 @@ class MolARDecoder(BaseDecoder):
     # ------------------------------------------------------------------
 
     def reset_generation_cache(self):
-        """Drop the cached LLM KV.  Called at the start/end of each
-        ``generate_smiles()`` call to prevent prompt-leak between samples."""
-        self._cached_llm_kv = None
+        """Compatibility hook; prompt projections are now local to each call."""
 
     @torch.no_grad()
     def generate_smiles(
@@ -252,7 +246,7 @@ class MolARDecoder(BaseDecoder):
         Args:
             hidden_states_full: ``[B, L_llm, llm_hidden]`` LLM hidden states
                 covering the full prompt — used as the cross-attn key/value
-                source (cached after the first call until ``reset_generation_cache``).
+                source for this call only.
             max_new_tokens: Hard cap on generated tokens (excluding cls).
             prompt_mask: Valid prompt positions, shape ``[B, L_llm]``.
             do_sample / temperature / top_k / top_p: Standard sampling
@@ -269,10 +263,8 @@ class MolARDecoder(BaseDecoder):
         nonfinite = torch.zeros((), device=device, dtype=torch.bool)
 
         # Cache the cross-attn KV once for the whole AR loop.
-        if self._cached_llm_kv is None:
-            hidden_states_full = hidden_states_full.to(self.kv_proj[0].weight.dtype)
-            self._cached_llm_kv = self.kv_proj(hidden_states_full).detach()
-        llm_kv = self._cached_llm_kv
+        hidden_states_full = hidden_states_full.to(self.kv_proj[0].weight.dtype)
+        llm_kv = self.kv_proj(hidden_states_full)
 
         # Seed with <cls>; outputs go straight into mol-vocab id buffer.
         cur = torch.full((B, 1), self.cls_id, dtype=torch.long, device=device)

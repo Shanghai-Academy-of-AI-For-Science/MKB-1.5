@@ -66,7 +66,7 @@ def register_modality(router, config, llm_hidden_size: int):
     """
     import torch
 
-    backbone_name = getattr(config, "protein_backbone_name", "esm3_sm_open_v1")
+    backbone_name = getattr(config, "protein_backbone_name", "esm2_t30_150M_UR50D")
     backbone_path = getattr(config, "protein_encoder_path", None)
     freeze = getattr(config, "freeze_protein_backbone", False)
 
@@ -103,15 +103,8 @@ def register_modality(router, config, llm_hidden_size: int):
     elif backbone_name.startswith("esm2"):
         encoder = ProteinEncoder(config)
         _load_esm2(encoder, backbone_name, backbone_path, freeze)
-    elif backbone_name.startswith("esm3"):
-        encoder = ProteinEncoder(config)
-        _load_esm3(encoder, backbone_name, backbone_path, freeze)
     else:
-        raise ValueError(
-            f"Unknown protein backbone '{backbone_name}'. "
-            "Use 'convformer', 'esm3_sm_open_v1', or 'esm2_t6_8M_UR50D' .. "
-            "'esm2_t48_15B_UR50D'."
-        )
+        raise ValueError(f"Unsupported protein backbone {backbone_name!r}; use the bundled ESM-2 configuration")
 
     projector = ProteinProjector(config, llm_hidden_size)
 
@@ -132,38 +125,6 @@ def register_modality(router, config, llm_hidden_size: int):
 # --------------------------------------------------------------------------
 # Backbone loaders
 # --------------------------------------------------------------------------
-
-def _load_esm3(encoder, backbone_name, backbone_path, freeze):
-    """Load an ESM3 backbone into the encoder."""
-    import torch
-    from .esm3_backbone import ESM3, EsmSequenceTokenizer
-
-    if backbone_path and Path(backbone_path).is_file():
-        logger.info(f"Loading ESM3 '{backbone_name}' from {backbone_path}")
-        backbone = ESM3.from_pretrained(backbone_name, model_path=backbone_path)
-    elif backbone_path and backbone_path not in ("protein", "none", "random"):
-        logger.info(f"Loading ESM3 '{backbone_name}' from HuggingFace")
-        backbone = ESM3.from_pretrained(backbone_name)
-    else:
-        logger.info(f"Initializing ESM3 '{backbone_name}' with random weights")
-        model_configs = {
-            "esm3_sm_open_v1": (1536, 24, 256, 48),
-        }
-        d_model, n_heads, v_heads, n_layers = model_configs.get(
-            backbone_name, (1536, 24, 256, 48)
-        )
-        backbone = ESM3(d_model, n_heads, v_heads, n_layers, EsmSequenceTokenizer())
-
-    n_params = sum(p.numel() for p in backbone.parameters())
-    logger.info(f"ESM3 backbone: {n_params:,} parameters")
-
-    if freeze:
-        for param in backbone.parameters():
-            param.requires_grad = False
-        logger.info("ESM3 backbone frozen")
-
-    encoder.set_backbone(backbone)
-
 
 def _load_esm2(encoder, backbone_name, backbone_path, freeze):
     """Load an ESM2 backbone (HuggingFace ``transformers.EsmModel``).

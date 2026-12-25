@@ -297,13 +297,19 @@ class BioQwen35ForConditionalGeneration(nn.Module):
             attention_mask = torch.ones_like(input_ids)
         if attention_mask.shape != input_ids.shape or not attention_mask[0, -1]:
             raise ValueError("expected the prompt mask to end on a valid token")
+        prompt = input_ids
+        offset = int(attention_mask[0].ne(0).long().argmax().item())
+        input_ids = input_ids[:, offset:]
+        attention_mask = attention_mask[:, offset:]
+        if not attention_mask.eq(1).all():
+            raise ValueError("generate supports only unpadded or left-padded prompts")
         if any(not key.startswith(('dna_', 'rna_', 'protein_', 'mol_')) for key in science):
             raise ValueError("generate accepts only scientific inputs and max_new_tokens")
         eos = self.qwen.generation_config.eos_token_id
         stop_ids = {eos} if isinstance(eos, int) else set(eos)
         output = self(input_ids=input_ids, attention_mask=attention_mask, use_cache=True,
                       logits_to_keep=1, **science)
-        tokens = [input_ids]
+        tokens = [prompt]
         for step in range(max_new_tokens):
             logits, _ = self._local_replicated(output.logits, name="text logits")
             scores = logits[:, -1, :]
@@ -326,6 +332,20 @@ class BioQwen35ForConditionalGeneration(nn.Module):
                           position_ids=attention_mask.long().sum(dim=-1, keepdim=True) - 1,
                           past_key_values=output.past_key_values, use_cache=True, logits_to_keep=1)
         return torch.cat(tokens, dim=1)
+
+    def _validate_science_inputs(self, input_ids, active, inputs):
+        required = {f"{name}_{field}" for name in active for field in ("input_ids", "attention_mask")}
+        if "mol" in active:
+            required.update(("mol_edge_index", "mol_edge_attr", "mol_edge_index_all", "mol_batch_idx"))
+        unexpected = inputs.keys() - required
+        missing = {key for key in required if inputs.get(key) is None}
+        if unexpected or missing:
+            raise ValueError(f"Invalid science inputs: missing={sorted(missing)}, unexpected={sorted(unexpected)}")
+        if input_ids is not None:
+            for name in self.modality_router.modality_names:
+                pad_id = self.bio_config.bio_token_ids[name]["pad"]
+                if name not in active and input_ids.eq(pad_id).any():
+                    raise ValueError(f"{name} placeholders require matching science inputs")
 
     def forward(
         self,
@@ -367,6 +387,12 @@ class BioQwen35ForConditionalGeneration(nn.Module):
             for name in self.modality_router.modality_names
             if modality_kwargs.get(f"{name}_input_ids") is not None
         ]
+        if active and (pixel_values is not None or pixel_values_videos is not None):
+            raise ValueError("science microbatch cannot also contain native image/video")
+        if not self.training and labels is None:
+            prefill = past_key_values is None or past_key_values.get_seq_length() == 0
+            if prefill or modality_kwargs:
+                self._validate_science_inputs(input_ids, active, modality_kwargs)
         if branch_decoder is ...:
             decoder_names = [
                 name
@@ -468,8 +494,6 @@ class BioQwen35ForConditionalGeneration(nn.Module):
         else:
             if input_ids is None:
                 raise ValueError("science microbatch requires input_ids for placeholder scatter")
-            if pixel_values is not None or pixel_values_videos is not None:
-                raise ValueError("science microbatch cannot also contain native image/video")
 
             if inputs_embeds is None:
                 inputs_embeds = self.qwen.get_input_embeddings()(input_ids)
@@ -618,15 +642,11 @@ class BioQwen35ForConditionalGeneration(nn.Module):
                         "independent decoder generation requires a positive "
                         "_generation_max_new_tokens"
                     )
-                decoder.reset_generation_cache()
-                try:
-                    decoder_token_ids = decoder.generate_smiles(
-                        hidden,
-                        max_new_tokens=generation_max_new_tokens,
-                        prompt_mask=attention_mask,
-                    )
-                finally:
-                    decoder.reset_generation_cache()
+                decoder_token_ids = decoder.generate_smiles(
+                    hidden,
+                    max_new_tokens=generation_max_new_tokens,
+                    prompt_mask=attention_mask,
+                )
                 output["decoder_token_ids"] = decoder_token_ids
                 output["decoder_generation_finished"] = decoder_token_ids.eq(
                     decoder.sep_id

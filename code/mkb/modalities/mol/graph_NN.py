@@ -417,7 +417,7 @@ def get_suiren_arch_pretrained():
     )
 
 
-def build_graph(smiles: str) -> Tuple[Optional[Data], Optional[str]]:
+def build_graph(smiles: str, max_atoms: int = 500) -> Tuple[Optional[Data], Optional[str]]:
     if pd.isna(smiles):
         return None, "empty_smiles"
 
@@ -425,7 +425,10 @@ def build_graph(smiles: str) -> Tuple[Optional[Data], Optional[str]]:
     if not smiles:
         return None, "empty_smiles"
 
-    graph_tuple, mol_flag = from_smiles(smiles)
+    try:
+        graph_tuple, mol_flag = from_smiles(smiles, max_atoms=max_atoms)
+    except ValueError:
+        return None, "unsupported_atom_or_bond"
     if not mol_flag:
         return None, "invalid_smiles"
 

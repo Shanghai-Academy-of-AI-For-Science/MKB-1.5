@@ -369,30 +369,26 @@ def from_smiles(
     smiles: str,
     with_hydrogen: bool = False,
     kekulize: bool = False,
-) -> 'torch_geometric.data.Data':
-    r"""Converts a SMILES string to a :class:`torch_geometric.data.Data`
-    instance.
+    max_atoms: int = 500,
+):
+    """Parse one plain SMILES and bound the graph before allocating edges."""
+    from rdkit import Chem, rdBase
 
-    Args:
-        smiles (str): The SMILES string.
-        with_hydrogen (bool, optional): If set to :obj:`True`, will store
-            hydrogens in the molecule graph. (default: :obj:`False`)
-        kekulize (bool, optional): If set to :obj:`True`, converts aromatic
-            bonds to single/double bonds. (default: :obj:`False`)
-    """
-    from rdkit import Chem, RDLogger
-
-    RDLogger.DisableLog('rdApp.*')  # type: ignore
-
-    mol = Chem.MolFromSmiles(smiles)
-    mol_flag = True
-
-    if mol is None:
-        mol = Chem.MolFromSmiles('')
-        mol_flag = False
+    smiles = smiles.strip()
+    if not smiles or not smiles.isascii() or not smiles.isprintable() or ' ' in smiles:
+        return None, False
+    options = Chem.SmilesParserParams()
+    options.parseName = False
+    options.allowCXSMILES = False
+    with rdBase.BlockLogs():
+        mol = Chem.MolFromSmiles(smiles, options)
+    if mol is None or not 0 < mol.GetNumAtoms() <= max_atoms:
+        return None, False
     if with_hydrogen:
         mol = Chem.AddHs(mol)
+        if mol.GetNumAtoms() > max_atoms:
+            return None, False
     if kekulize:
         Chem.Kekulize(mol)
 
-    return from_rdmol(mol), mol_flag
+    return from_rdmol(mol), True

@@ -157,13 +157,12 @@ def check_science(model):
         inputs = {key.removeprefix(name + '_'): tensor for key, tensor in tensors.items()}
         with torch.autocast('cpu', dtype=torch.bfloat16):
             projected = router.encode_and_project(name, **inputs)
+        if not torch.isfinite(projected).all():
+            raise FloatingPointError(f'non-finite {name} features')
         if projected.shape != (64, 4096) or ids != [tokens['start']] + [tokens['pad']] * 64 + [tokens['end']]:
             raise ValueError(f'incompatible {name} features or tokens')
     decoder = router.get_decoder('mol')
-    try:
-        decoder.generate_smiles(torch.ones(1, 4, 4096, dtype=torch.bfloat16), max_new_tokens=2)
-    finally:
-        decoder.reset_generation_cache()
+    decoder.generate_smiles(torch.ones(1, 4, 4096, dtype=torch.bfloat16), max_new_tokens=2)
     print(json.dumps(dict(science_tensors=len(inventory(router)), token_fingerprint=bio.bio_token_fingerprint)))
 
 
