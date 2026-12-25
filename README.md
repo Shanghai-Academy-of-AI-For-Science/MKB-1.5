@@ -80,7 +80,7 @@ images, use the Python interface. Keep images and scientific inputs in separate 
 | Protein · Solubility | Acc | 66.02 | <ins>67.26</ins> | 63.02 | **67.60** |
 | Cross-modal · RPI (RNA–protein) | MCC | **85.87** | <ins>76.49</ins> | 74.26 | 58.51 |
 | Cross-modal · Antibody–antigen neutralization (AAN) | MCC | **55.57** | 42.96 | 1.06 | <ins>44.76</ins> |
-| Cross-modal · EPI (enhancer–promoter) | MCC × 100 | 3.19 | −3.00 (rescaled) | 3.37 | −1.30 |
+| Cross-modal · EPI (enhancer–promoter) | MCC × 100 | 3.19 | -3.06 | 3.37 | −1.30 |
 
 ### Molecular property prediction (ADMET)
 
