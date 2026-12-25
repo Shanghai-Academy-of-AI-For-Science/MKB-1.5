@@ -2,6 +2,7 @@ from typing import List, Any, Dict
 
 import os
 import os.path as osp
+import re
 from tqdm import tqdm
 import numpy as np
 
@@ -376,6 +377,8 @@ def from_smiles(
 
     smiles = smiles.strip()
     if not smiles or not smiles.isascii() or not smiles.isprintable() or ' ' in smiles:
+        return None, False
+    if re.search(r'\[[0-9]', smiles):
         return None, False
     options = Chem.SmilesParserParams()
     options.parseName = False
