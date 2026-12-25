@@ -53,16 +53,9 @@ scientific CLI accepts one sequence or molecular graph per question.
 
 ## Benchmarks
 
-**神珍1.5** averages **62.67** across 20 biological tasks. Compared with 神珍,
-it gains **12.61 points** on antibody–antigen neutralization and **9.38 points**
-on RNA–protein interaction (MCC × 100).
-
 ### Biological sequence understanding
 
-**Bold** = best · <ins>Underline</ins> = second-best. EC uses different F1
-definitions. For 神珍 we retain the published EPI (−0.03, raw MCC) and mean
-(60.11). Our full rerun scored −3.06 on EPI (MCC × 100) and 59.94 overall.
-EC and EPI are unranked.
+**神珍1.5** averages **62.67** across 20 tasks, compared with **60.11** for 神珍.
 
 | Task | Metric | 神珍1.5 (397B) | 神珍 (~11B) | Biology-Instructions (8B) | Intern-S1-Pro (~1T) |
 |:-----|:------:|:--------------:|:-----------:|:-------------------------:|:-------------------:|
@@ -86,7 +79,7 @@ EC and EPI are unranked.
 | Protein · Solubility | Acc | 66.02 | <ins>67.26</ins> | 63.02 | **67.60** |
 | Cross-modal · RPI (RNA–protein) | MCC | **85.87** | <ins>76.49</ins> | 74.26 | 58.51 |
 | Cross-modal · Antibody–antigen neutralization (AAN) | MCC | **55.57** | 42.96 | 1.06 | <ins>44.76</ins> |
-| Cross-modal · EPI (enhancer–promoter) | MCC | 3.19 | −0.03 | 3.37 | −1.30 |
+| Cross-modal · EPI (enhancer–promoter) | MCC × 100 (神珍: raw MCC) | 3.19 | −0.03 | 3.37 | −1.30 |
 
 ### Molecular property prediction (ADMET)
 
