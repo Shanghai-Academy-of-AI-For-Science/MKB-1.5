@@ -384,6 +384,8 @@ def from_smiles(
         mol = Chem.MolFromSmiles(smiles, options)
     if mol is None or not 0 < mol.GetNumAtoms() <= max_atoms:
         return None, False
+    if any(atom.GetIsotope() for atom in mol.GetAtoms()):
+        return None, False
     if with_hydrogen:
         mol = Chem.AddHs(mol)
         if mol.GetNumAtoms() > max_atoms:

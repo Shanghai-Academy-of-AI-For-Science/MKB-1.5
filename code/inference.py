@@ -113,6 +113,8 @@ def science_input(name, value):
     from mkb.modalities.mol.processor import smiles_to_graph
     from mkb.registry.token_manager import science_placeholder
 
+    if not value.isascii():
+        raise ValueError(f'{name} input must contain only ASCII characters')
     value = value.strip()
     if not value:
         raise ValueError(f'empty {name} input')

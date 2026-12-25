@@ -287,12 +287,17 @@ class BioQwen35ForConditionalGeneration(nn.Module):
         return tuple(sorted(names))
 
     @torch.no_grad()
-    def generate(self, input_ids, attention_mask=None, *, max_new_tokens=32, **science):
-        """Greedy text completion for one scientific prompt. Return prompt and answer IDs."""
+    def generate(self, input_ids, attention_mask=None, *, max_new_tokens=32, allow_partial=False,
+                 mm_token_type_ids=None, **science):
+        """Return prompt and answer IDs. Require EOS unless allow_partial=True."""
         if input_ids.ndim != 2 or input_ids.shape[0] != 1 or not input_ids.shape[1]:
             raise ValueError("generate expects a single non-empty prompt")
         if max_new_tokens < 1:
             raise ValueError("max_new_tokens must be positive")
+        if mm_token_type_ids is not None and (
+            mm_token_type_ids.shape != input_ids.shape or mm_token_type_ids.ne(0).any()
+        ):
+            raise ValueError("generate expects text token types only; use forward for images")
         if attention_mask is None:
             attention_mask = torch.ones_like(input_ids)
         if attention_mask.shape != input_ids.shape or not attention_mask[0, -1]:
@@ -323,7 +328,11 @@ class BioQwen35ForConditionalGeneration(nn.Module):
             if next_token.item() < 0:
                 raise FloatingPointError("non-finite text generation logits")
             tokens.append(next_token)
-            if next_token.item() in stop_ids or step + 1 == max_new_tokens:
+            if next_token.item() in stop_ids:
+                break
+            if step + 1 == max_new_tokens:
+                if not allow_partial:
+                    raise RuntimeError(f"text generation reached max_new_tokens={max_new_tokens} without EOS")
                 break
             if output.past_key_values is None:
                 raise RuntimeError("missing generation cache")
@@ -333,7 +342,7 @@ class BioQwen35ForConditionalGeneration(nn.Module):
                           past_key_values=output.past_key_values, use_cache=True, logits_to_keep=1)
         return torch.cat(tokens, dim=1)
 
-    def _validate_science_inputs(self, input_ids, active, inputs):
+    def _validate_science_inputs(self, input_ids, active, inputs, attention_mask=None):
         required = {f"{name}_{field}" for name in active for field in ("input_ids", "attention_mask")}
         if "mol" in active:
             required.update(("mol_edge_index", "mol_edge_attr", "mol_edge_index_all", "mol_batch_idx"))
@@ -341,11 +350,28 @@ class BioQwen35ForConditionalGeneration(nn.Module):
         missing = {key for key in required if inputs.get(key) is None}
         if unexpected or missing:
             raise ValueError(f"Invalid science inputs: missing={sorted(missing)}, unexpected={sorted(unexpected)}")
-        if input_ids is not None:
-            for name in self.modality_router.modality_names:
-                pad_id = self.bio_config.bio_token_ids[name]["pad"]
-                if name not in active and input_ids.eq(pad_id).any():
+        if input_ids is None:
+            return
+        for name in self.modality_router.modality_names:
+            tokens = self.bio_config.bio_token_ids[name]
+            markers = input_ids.eq(tokens['start']) | input_ids.eq(tokens['pad']) | input_ids.eq(tokens['end'])
+            if name not in active:
+                if markers.any():
                     raise ValueError(f"{name} placeholders require matching science inputs")
+                continue
+            pattern = input_ids.new_tensor([tokens['start']] + [tokens['pad']] * 64 + [tokens['end']])
+            rows, columns = markers.nonzero(as_tuple=True)
+            width = pattern.numel()
+            if not rows.numel() or rows.numel() % width:
+                raise ValueError(f"incomplete {name} placeholder")
+            if (not rows[::width].eq(rows[width - 1::width]).all()
+                    or not (columns[width - 1::width] - columns[::width]).eq(width - 1).all()
+                    or not input_ids[rows, columns].view(-1, width).eq(pattern).all()):
+                raise ValueError(f"expected contiguous {name} start, 64 pad tokens and end")
+            if attention_mask is not None and (
+                attention_mask.shape != input_ids.shape or not attention_mask[rows, columns].eq(1).all()
+            ):
+                raise ValueError(f"masked or misaligned {name} placeholder")
 
     def forward(
         self,
@@ -392,7 +418,7 @@ class BioQwen35ForConditionalGeneration(nn.Module):
         if not self.training and labels is None:
             prefill = past_key_values is None or past_key_values.get_seq_length() == 0
             if prefill or modality_kwargs:
-                self._validate_science_inputs(input_ids, active, modality_kwargs)
+                self._validate_science_inputs(input_ids, active, modality_kwargs, attention_mask)
         if branch_decoder is ...:
             decoder_names = [
                 name

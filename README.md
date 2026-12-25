@@ -208,11 +208,14 @@ torchrun --standalone --nproc-per-node="$TP_SIZE" code/inference.py "$MODEL" \
 ```
 
 Pair `--question` with one of `--dna`, `--rna`, `--protein` or `--smiles`.
-Pass a single raw sequence without placeholders (DNA: up to 2,046 characters;
+Pass a single ASCII sequence without placeholders (DNA: up to 2,046 characters;
 RNA and protein: up to 4,094). Sequence whitespace is removed. Use plain
 SMILES with no embedded whitespace or trailing names (up to 500 atoms).
+Isotope labels are rejected because the graph features do not encode them.
 `--system` sets the task instructions. The CLI disables thinking and uses greedy decoding
-(32 answer tokens by default; set `--max-new-tokens` to 1–512).
+(32 tokens by default; set `--max-new-tokens` to 1–512). If the answer does
+not reach a stop token within the budget, the CLI fails instead of printing
+a potentially truncated answer. Retry with a larger budget.
 Use `--molecule` instead to generate SMILES from text.
 
 For single-process CPU inference, use a large-memory host with BF16 support
@@ -222,11 +225,65 @@ and room for the full model. This is not the lightweight `check` command.
 python code/inference.py "$MODEL" --device cpu --molecule 'The molecule is ethanol.'
 ```
 
-For Python imports, set `export PYTHONPATH="$PWD/code${PYTHONPATH:+:$PYTHONPATH}"`.
-For text and scientific questions, `generate` returns the prompt followed by
-answer IDs. For paired modalities, use `science_input` for each modality,
-include both placeholders in the question and pass both sets of tensors to
-`generate`. For images, pass the processor outputs to `forward` instead.
+### Python examples
+
+From the repository root, run `export MODEL=/path/to/local/MKB-1.5` (or
+`export MODEL=..` from the snapshot's `inference/` directory). Then run
+`export PYTHONPATH="$PWD/code${PYTHONPATH:+:$PYTHONPATH}"` and start Python
+with `CUDA_VISIBLE_DEVICES='' python`. The examples share one CPU model on
+a large-memory host. The masked sequences illustrate input formatting only.
+
+```python
+import os
+from pathlib import Path
+import torch
+from inference import load_model, science_input, understand
+
+device = torch.device("cpu")
+bundle, processor = load_model(Path(os.environ["MODEL"]), device)
+tokenizer = processor.tokenizer
+rna_marker, rna = science_input("rna", "N" * 32)
+protein_marker, protein = science_input("protein", "X" * 32)
+prompt = rna_marker + "\n" + protein_marker
+inputs = tokenizer(prompt, add_special_tokens=False, return_tensors="pt")
+with torch.no_grad(), torch.autocast("cpu", dtype=torch.bfloat16):
+    result = bundle(input_ids=inputs.input_ids, attention_mask=inputs.attention_mask,
+                    **rna, **protein, logits_to_keep=1, use_cache=False)
+assert torch.isfinite(result.logits).all()
+```
+
+Each marker must stay intact: start, 64 consecutive pad tokens, end.
+For two sequences of the **same** type, stack their tensors in marker order
+instead of merging dictionaries. This example uses equal lengths; for
+different lengths, right-pad IDs with the modality's pad ID and masks with zero.
+
+```python
+second_marker, second = science_input("rna", "N" * 32)
+stacked = {key: torch.cat([rna[key], second[key]], dim=0) for key in rna}
+pair = (rna_marker + "\n" + second_marker, stacked)
+print(understand(bundle, tokenizer, "How many inputs are there?", pair, device, 64))
+```
+
+For text, `bundle.generate` returns prompt and answer IDs. Pass `input_ids`,
+`attention_mask` and the scientific tensors. An aligned, all-zero
+`mm_token_type_ids` tensor is also accepted. To intentionally
+inspect an unfinished prefix, set `allow_partial=True`; do not score it as
+a complete answer. For images, use a separate forward pass, including the
+processor's visual token types. This example reads the first predicted token:
+
+```python
+from PIL import Image
+
+content = [{"type": "image"}, {"type": "text", "text": "What color is the entire image? Answer with one color word."}]
+prompt = processor.apply_chat_template([{"role": "user", "content": content}],
+                                       tokenize=False, add_generation_prompt=True, enable_thinking=False)
+image = Image.new("RGB", (256, 256), "red")
+inputs = processor(text=[prompt], images=[image], return_tensors="pt", return_mm_token_type_ids=True)
+with torch.no_grad(), torch.autocast("cpu", dtype=torch.bfloat16):
+    output = bundle(**inputs, logits_to_keep=1, use_cache=False)
+print(tokenizer.decode(output.logits[0, -1].argmax().view(1).tolist()).strip())
+```
+
 Verify generated molecules independently.
 
 ## License

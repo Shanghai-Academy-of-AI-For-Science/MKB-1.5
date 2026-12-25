@@ -16,7 +16,8 @@ from mkb.registry.token_manager import register_qwen35_science_tokens
 
 STEP600 = 'b83fe8fa58462412157e5fa1acde5f519afe97ed6ab1a72c1f0db787766dca71'
 INDEX = '1652ef8b80cf9783353125ade0bd4785e120379c68da5d8279a0fc7f0f288e4a'
-MANIFEST = '12ea4beeef39318082365a932f096df32805b7b77d3c90bea1d9cc4ed44ee34e'
+MANIFEST = '247b62aab0d310c14543a46f507c848121927c39016b2a39e5fd20cda9b3929d'
+LEGACY_ESM_MANIFEST = '12ea4beeef39318082365a932f096df32805b7b77d3c90bea1d9cc4ed44ee34e'
 EMA100 = '760c16eadf86b837461c4fb70dbef0f1a48b289a253e3fee390f8c973d9b4c45'
 VOCAB = '247514024b2bac98ef12bcfba1fcbb52ba4918ddf40cf6dc4563ca9f74a6af6a'
 
@@ -57,7 +58,7 @@ def backbone_size(model, weight_map):
 
 def verify_snapshot(model):
     manifest = (model / 'SHA256SUMS').read_bytes()
-    if hashlib.sha256(manifest).hexdigest() != MANIFEST:
+    if hashlib.sha256(manifest).hexdigest() not in (MANIFEST, LEGACY_ESM_MANIFEST):
         raise ValueError('wrong Step 600 release manifest')
     for line in manifest.decode().splitlines():
         expected, name = line.split('  ')
